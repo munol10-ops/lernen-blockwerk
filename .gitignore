@@ -1,2 +1,4 @@
 node_modules/
 .DS_Store
+# wird beim Veröffentlichen von GitHub Actions erzeugt
+docs/

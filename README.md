@@ -46,8 +46,8 @@ src/              Klartext der App (läuft direkt im Browser: src/index.html öf
   js/speech.js    Vorlesen
   js/topics/      Aufgaben-Generatoren: math2.js, math4.js, english.js, en2.js, en4.js
 tests/check.mjs   Rechnet die erzeugten Aufgaben unabhängig nach
-build.sh          Erzeugt docs/ (verschlüsselt)
-docs/             Verschlüsselte Ausgabe, aus der GitHub Pages veröffentlicht
+build.sh          Erzeugt docs/ (verschlüsselt, wird nicht eingecheckt)
+.github/workflows/pages.yml  Prüft, baut und veröffentlicht automatisch
 ```
 
 ## Testen
@@ -64,20 +64,22 @@ Benötigt nur Node.js (getestet mit Version 22).
 
 GitHub Pages hat keinen eigenen Passwortschutz. `build.sh` packt deshalb die App in eine einzige
 HTML-Datei und verschlüsselt sie mit [StatiCrypt](https://github.com/robinmoisson/staticrypt)
-(über `npx`, Version fest in `build.sh`). Ohne Passwort zeigt die Seite nur das Eingabefeld.
+(über `npx`, Version fest in `build.sh`) nach `docs/`. Ohne Passwort zeigt die Seite nur das Eingabefeld.
 
-```bash
-./build.sh                       # fragt das Passwort verdeckt ab
-# oder
-STATICRYPT_PASSWORD=… ./build.sh # Passwort aus einer Umgebungsvariable
-git add docs .staticrypt.json && git commit -m "Seite neu gebaut" && git push
-```
+**Automatisch:** Bei jeder Änderung auf `main` prüft der Workflow `.github/workflows/pages.yml` die
+Aufgaben (`node tests/check.mjs`), führt `build.sh` aus und veröffentlicht das Ergebnis. Das Passwort
+kommt aus dem Repository-Secret `STATICRYPT_PASSWORD` (*Settings → Secrets and variables → Actions*).
+Fehlt es, bricht der Workflow ab und veröffentlicht nichts. Unter *Settings → Pages* muss als Quelle
+„GitHub Actions“ eingestellt sein. Neu veröffentlichen ohne Änderung: *Actions → „Seite veröffentlichen“
+→ Run workflow*.
+
+**Passwort ändern:** Secret überschreiben und den Workflow einmal starten.
+
+**Lokal ausprobieren:** `./build.sh` fragt das Passwort verdeckt ab (oder liest `STATICRYPT_PASSWORD`)
+und schreibt nach `docs/`. Der Ordner wird nicht eingecheckt.
 
 Das Passwort steht nirgends im Repository. `.staticrypt.json` enthält nur den zufälligen Salt
 (kein Geheimnis); bleibt er gleich, funktioniert „Auf diesem Gerät merken“ auch nach einem neuen Build.
-
-In den Repository-Einstellungen unter *Settings → Pages* als Quelle „Deploy from a branch“,
-Branch `main` und Ordner `/docs` wählen.
 
 **Wichtig:** Das Repository ist öffentlich. Der Quelltext in `src/` ist damit für alle lesbar –
 das Passwort schützt nur die veröffentlichte Seite.
