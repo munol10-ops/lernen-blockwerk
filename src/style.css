@@ -329,3 +329,7 @@ table.ptable td { background: #fff; font-weight: 800; }
   .choices.pics .choice svg.clock { width: 104px; height: 104px; }
   .iconrow svg.icon { width: 34px; height: 34px; }
 }
+
+/* Bilder in Aufgaben (Teil C) */
+.sachpic { display: flex; justify-content: center; gap: 10px; margin: 4px 0 2px; }
+.sachpic svg.icon { width: 48px; height: 48px; background: #c6c6c6; border: 3px solid var(--ink); padding: 4px; }

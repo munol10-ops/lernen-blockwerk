@@ -105,6 +105,7 @@ function expected(t) {
       const nums = perms(m.digits.map(String), m.len).filter(s => s[0] !== '0').map(Number);
       return String(m.want === 'max' ? Math.max(...nums) : Math.min(...nums));
     }
+    case 'planCount': { let n = 0; for (const row of m.rows) for (const c of row) if (c === m.ch) n++; return String(n); }
     case 'repAdd': return `${m.k} · ${m.n}`;
     case 'coins': return String(minCoins(m.amount, m.coins || [1, 2, 5, 10, 20, 50]));
     default: throw new Error('unbekannte Art ' + m.kind);
@@ -118,6 +119,7 @@ function problems(t) {
   const same = t.type === 'num' ? Number(t.answer) === Number(exp) : t.type === 'choice' ? t.answer === exp : BW.isCorrect(t, exp);
   if (!same) p.push(`erwartet ${exp}, App sagt ${t.answer}`);
   if (!t.q || !t.hint) p.push('Frage oder Tipp fehlt');
+  if (t.html && /undefined|NaN|\[object/.test(t.html)) p.push('fehlerhaftes Bild');
   if (t.type === 'num' && !(Number.isInteger(Number(t.answer)) && Number(t.answer) >= 0)) p.push('keine natürliche Zahl');
   if (t.type === 'choice') {
     if (!t.choices.includes(t.answer)) p.push('Lösung fehlt in der Auswahl');

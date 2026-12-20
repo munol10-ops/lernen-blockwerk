@@ -69,6 +69,41 @@
     return `<div class="visbox">${svg(W, rows.length * h + 4, body, 'wall')}</div>`;
   };
 
+  // Zahlenstrahl: Striche alle o.minor, lange Striche alle o.mid, Zahlen an o.labels, Pfeil mit ? bei o.at
+  V.numberLine = function (o) {
+    const W0 = 20, Wd = 320, x = v => W0 + (v - o.lo) / (o.hi - o.lo) * Wd, f = BW.fmt;
+    let body = `<line x1="${W0 - 8}" y1="56" x2="${W0 + Wd + 8}" y2="56" stroke="${INK}" stroke-width="3"/>`;
+    for (let v = o.lo; v <= o.hi + 1e-9; v += o.minor) {
+      const big = (v - o.lo) % o.mid === 0;
+      body += `<line x1="${x(v)}" y1="${big ? 44 : 50}" x2="${x(v)}" y2="${big ? 68 : 62}" stroke="${INK}" stroke-width="${big ? 3 : 1.5}"/>`;
+    }
+    for (const v of o.labels) body += `<text x="${x(v)}" y="88" text-anchor="middle" font-size="15" font-weight="700" fill="${INK}">${f(v)}</text>`;
+    const ax = x(o.at);
+    body += `<rect x="${ax - 13}" y="2" width="26" height="24" fill="#f6c933" stroke="${INK}" stroke-width="2"/><text x="${ax}" y="20" text-anchor="middle" font-size="17" font-weight="900" fill="${INK}">?</text>`;
+    body += `<path d="M${ax} 44 l-7 -12 h14 z" fill="#b3261e"/><line x1="${ax}" y1="26" x2="${ax}" y2="34" stroke="#b3261e" stroke-width="3"/>`;
+    return `<div class="visbox">${svg(W0 * 2 + Wd, 96, body, 'numline')}</div>`;
+  };
+
+  // Säulendiagramm mit Pixelbildern unter den Säulen: items = [[gegenstand, name, wert], …]
+  V.chart = function (items, step, half) {
+    const L0 = 56, top = 12, H = 170, n = items.length, slot = Math.min(80, 280 / n), Wd = slot * n, f = BW.fmt;
+    const max = Math.ceil(Math.max(...items.map(i => i[2])) / step) * step, y = v => top + H - v / max * H;
+    let body = '';
+    for (let v = 0; v <= max; v += step / (half ? 2 : 1)) {
+      const main = v % step === 0;
+      body += `<line x1="${L0}" y1="${y(v)}" x2="${L0 + Wd}" y2="${y(v)}" stroke="${main ? '#a89f8a' : '#d9d2c0'}" stroke-width="1.5"${main ? '' : ' stroke-dasharray="4 4"'}/>`;
+      if (main) body += `<text x="${L0 - 6}" y="${y(v) + 5}" text-anchor="end" font-size="14" font-weight="700" fill="${INK}">${f(v)}</text>`;
+    }
+    items.forEach(([id, name, v], i) => {
+      const cx = L0 + slot * i + slot / 2, p = BW.world.pixelRects(BW.items.rows(id));
+      body += rect(cx - 17, y(v), 34, top + H - y(v), ['#3d8fd1', '#e0702b', '#6fb246', '#a25ce8'][i % 4]);
+      body += `<svg x="${cx - 14}" y="${top + H + 6}" width="28" height="28" viewBox="0 0 ${p.w} ${p.h}" shape-rendering="crispEdges">${p.body}</svg>`;
+      body += `<text x="${cx}" y="${top + H + 50}" text-anchor="middle" font-size="13" font-weight="700" fill="${INK}">${BW.esc(name)}</text>`;
+    });
+    body += `<line x1="${L0}" y1="${top}" x2="${L0}" y2="${top + H}" stroke="${INK}" stroke-width="3"/><line x1="${L0}" y1="${top + H}" x2="${L0 + Wd}" y2="${top + H}" stroke="${INK}" stroke-width="3"/>`;
+    return `<div class="visbox">${svg(L0 + Wd + 4, top + H + 58, body, 'chart')}</div>`;
+  };
+
   // Münzen und Scheine (eigene, vereinfachte Darstellung)
   V.money = function (cents) {
     const items = cents.map(v => {

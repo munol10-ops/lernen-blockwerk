@@ -89,17 +89,20 @@
   };
   BW.bagPick = (key, arr, R) => arr[BW.bag(key, arr.length, R)];
 
+  // Bild zur Sachaufgabe: Vorlagen dürfen ein eigenes Bild liefern (5. Wert), sonst Gegenstände aus dem Text
+  const sachPic = q => (BW.sachPic ? BW.sachPic(q) : '');
+
   // Sachaufgabe wählen: im Bauprojekt meist eine Aufgabe zum Projekt, sonst eine allgemeine
   BW.sachPick = function (cls, SACH, L, R) {
     const P = BW.ctx && BW.ctx.project;
     const own = P && P.sach && P.sach[cls] ? P.sach[cls].filter(x => L >= x[0] && L <= x[1]) : [];
     if (own.length && R.chance(0.6)) {
-      const [q, ans, hint, expr] = BW.bagPick(`p:${P.id}:${cls}:${L}`, own, R)[2](R);
+      const [q, ans, hint, expr, pic] = BW.bagPick(`p:${P.id}:${cls}:${L}`, own, R)[2](R);
       return { q, answer: String(ans), hint, meta: { kind: 'expr', expr },
-        html: `<div class="projtag">🔨 Bauprojekt: ${BW.esc(P.name)}</div>` };
+        html: `<div class="projtag">🔨 Bauprojekt: ${BW.esc(P.name)}</div>` + (pic || sachPic(q)) };
     }
-    const [q, ans, hint, expr] = BW.bagPick(`s:${cls}:${L}`, SACH[L], R)(R);
-    return { q, answer: String(ans), hint, meta: { kind: 'expr', expr } };
+    const [q, ans, hint, expr, pic] = BW.bagPick(`s:${cls}:${L}`, SACH[L], R)(R);
+    return { q, answer: String(ans), hint, meta: { kind: 'expr', expr }, html: pic || sachPic(q) };
   };
 
   // Weitere Aufgabenformen an ein Thema hängen: { stufe: [R => aufgabe, …] }.
@@ -107,6 +110,7 @@
   BW.extendTopic = function (cls, id, levels) {
     const t = BW.findTopic(cls, id);
     if (!t) throw new Error('Thema fehlt: ' + id);
+    if (t.formats) { for (const L in levels) (t.formats[L] = t.formats[L] || []).push(...levels[L]); return; }
     const base = t.gen;
     t.formats = levels;
     t.gen = function (L, R) {
