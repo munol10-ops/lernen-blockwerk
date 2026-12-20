@@ -8,12 +8,15 @@
     k: '#1f1a17', b: '#8b5a2b', B: '#5e3a1a', l: '#b9854a', g: '#5fae3a', G: '#3e7d25', L: '#7cc650',
     d: '#8a5a3c', D: '#664028', s: '#9a9a9a', S: '#666666', w: '#c4c4c4', i: '#e2b48c', I: '#e8e8e8',
     y: '#f6c933', Y: '#b8860b', r: '#d0402f', R: '#80251c', o: '#f38b25', f: '#ffe15a', c: '#62e3ea',
-    C: '#2c9eab', p: '#f27fb5', W: '#ffffff', q: '#a9dcf5', n: '#4a1616'
+    C: '#2c9eab', p: '#f27fb5', W: '#ffffff', q: '#a9dcf5', n: '#4a1616',
+    a: '#e8d79a', A: '#cdb977', e: '#3fcf6b', E: '#1f8f45', j: '#ffd96a', J: '#d99a2b', m: '#2a1840', M: '#45306b',
+    t: '#3a74d8', T: '#2a55a8', x: '#ff3322', X: '#8e0f08', z: '#e3c35a', Z: '#a5801f', v: '#a25ce8', V: '#5b2391',
+    P: '#c95f8f', u: '#6b4a32', U: '#3b2a1e'
   };
   W.PAL = PAL;
 
   // Zeichnet ein Raster aus Buchstaben als SVG ('.' = durchsichtig)
-  W.pixel = function (rows, cls) {
+  W.pixelRects = function (rows) {
     const h = rows.length, w = Math.max(...rows.map(r => r.length));
     let out = '';
     rows.forEach((row, y) => {
@@ -27,6 +30,10 @@
         x = x2;
       }
     });
+    return { w, h, body: out };
+  };
+  W.pixel = function (rows, cls) {
+    const { w, h, body: out } = W.pixelRects(rows);
     return `<svg class="px ${cls || ''}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" style="aspect-ratio:${w}/${h}">${out}</svg>`;
   };
 

@@ -19,12 +19,24 @@ Alle Mathe-Aufgaben werden mit Zufallszahlen erzeugt, jedes Thema hat 5 Schwieri
 
 ## So funktioniert eine Runde
 
+- Jede Runde ist ein **Bauprojekt**: Erste Hütte, Baumhaus, Brücke, Weizenfarm, Redstone-Tür, Leuchtturm,
+  Tierstall oder Netherportal. Jedes Projekt hat 6 Bauschritte mit Bauplänen (von oben, von vorne,
+  Ebene für Ebene), Werkbank-Rezepten im 3·3-Raster, Ofen-Rezepten und Materiallisten.
+- Nach je 2 Aufgaben kommt eine Bau-Karte: abwechselnd der nächste Bauschritt und ein Profi-Tipp.
+  Ist ein Projekt fertig, gibt es Bonus-Rohstoffe und es erscheint in der Basis unter „Meine Bauprojekte“.
+  Ein angefangenes Projekt geht in der nächsten Runde beim nächsten Schritt weiter.
+- Profi-Tipps (97 Stück in 6 Bereichen: Bauen, Werkbank, Redstone, Farmen, Überleben, Werkzeuge)
+  werden im **Tipp-Buch** gesammelt und können dort jederzeit wieder angesehen werden.
+- Die erste Mathe-Runde jedes Blocks sind Sachaufgaben – meist passend zum gewählten Projekt
+  (z. B. Bretter für die Plattform, Zäune fürs Gehege, Obsidian für den Rahmen).
+- Aufgaben wiederholen sich kaum: Jedes Thema merkt sich die letzten 40 Aufgaben, und Textvorlagen,
+  Wörter und Sätze kommen aus einem Zufallsbeutel (jede einmal, bevor sich eine wiederholt).
+  Absichtlich wiederholt werden nur falsch gelöste Aufgaben.
 - Eine Runde dauert etwa 10 Minuten und endet nach der laufenden Aufgabe mit einer Erfolgsmeldung.
 - Vor jedem neuen Thema gibt es eine kurze Erklärung (höchstens 2 Sätze und ein Beispiel).
 - Nach 3 richtigen Antworten in Folge steigt die Stufe des Themas. Bei einem Fehler gibt es einen Tipp,
   die Lösung und danach eine leichtere Aufgabe; die falsch gelöste Aufgabe kommt später noch einmal.
 - Jede richtige Antwort bringt 1–3 Rohstoffe des aktuellen Gebiets (mehr ab Stufe 3 und bei Serien).
-- Nach jeder 5. Aufgabe erscheint eine „Wusstest du?“-Karte mit Wissen über Werkzeuge, Crafting und Redstone.
 - Englische Wörter haben eine Vorlese-Taste 🔊 (Web Speech API, britisches Englisch).
 
 Der Fortschritt wird je Klasse getrennt im `localStorage` des Browsers gespeichert
@@ -39,10 +51,13 @@ src/              Klartext der App (läuft direkt im Browser: src/index.html öf
   js/core.js      Zufall, Formatierung, Antwortprüfung
   js/visuals.js   Bilder zu Aufgaben (Uhr, Münzen, Lineal, Kästchen, Rechnen untereinander)
   js/world.js     Gebiete, Rohstoffe, Bauwerke, Pixelgrafiken
+  js/items.js     Gegenstände als eigene 8·8-Pixelbilder (Werkzeuge, Blöcke, Redstone, Tiere …)
+  js/buildvis.js  Bau-Bilder: Werkbank-Raster, Ofen, Baupläne, Materiallisten, Vergleichsbalken
+  js/tips.js      Tipp-Buch (Profi-Tipps mit Bildern)
+  js/projects.js  Bauprojekte mit Bauschritten und passenden Sachaufgaben
   js/state.js     Speichern im localStorage
   js/engine.js    Rundenablauf, Schwierigkeit, Wiederholungen, Belohnungen
   js/app.js       Oberfläche
-  js/facts.js     „Wusstest du?“-Karten
   js/speech.js    Vorlesen
   js/topics/      Aufgaben-Generatoren: math2.js, math4.js, english.js, en2.js, en4.js
 tests/check.mjs   Rechnet die erzeugten Aufgaben unabhängig nach
@@ -58,6 +73,8 @@ node tests/check.mjs
 
 Zeigt je Klasse 20 zufällige Aufgaben mit nachgerechneter Lösung, prüft danach 400 Aufgaben je Thema
 und Stufe, die Länge der Erklärungen sowie Schwierigkeitsanpassung, Wiederholung und Fächermischung.
+Außerdem: alle Sachaufgaben der Bauprojekte, alle Bau-Bilder und Tipps, den Ablauf „Bau-Karte nach je
+2 Aufgaben“ bis zum fertigen Projekt sowie Zufallsbeutel und Wiederholungssperre.
 Benötigt nur Node.js (getestet mit Version 22).
 
 ## Veröffentlichen mit Passwortschutz

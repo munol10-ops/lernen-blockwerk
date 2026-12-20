@@ -1,4 +1,4 @@
-/* Blockwerk – Ablauf einer Runde: Themenwahl, Schwierigkeit, Wiederholungen, Belohnungen */
+/* Blockwerk – Ablauf einer Runde: Bauprojekt, Themenwahl, Schwierigkeit, Wiederholungen, Belohnungen */
 (function (g) {
   'use strict';
   const BW = g.BW;
@@ -7,29 +7,56 @@
   E.ROUND_MS = 10 * 60 * 1000; // eine Runde dauert etwa 10 Minuten
   E.BLOCK = 5;                 // Aufgaben pro Thema am Stück
   E.MAX_LEVEL = 5;
+  E.CARD_EVERY = 2;            // nach je 2 Aufgaben kommt eine Bau-Karte
+  E.SEEN = 40;                 // so viele zuletzt gestellte Aufgaben merkt sich jedes Thema
+  E.PROJECT_BONUS = 5;         // Rohstoffe für ein fertiges Bauprojekt
 
-  E.newRound = function () {
+  E.newRound = function (projectId) {
     return { start: Date.now(), n: 0, correct: 0, wrong: 0, streak: 0, gains: {}, ups: [],
-      blocks: 0, topic: null, left: 0, extra: 0, used: {}, lastWasReview: false, pendingFact: false, done: false, lastQ: '' };
+      blocks: 0, topic: null, left: 0, extra: 0, used: {}, lastWasReview: false, done: false, lastQ: '',
+      project: projectId || null, cards: 0, pendingCard: false, steps: 0, finished: false, newTips: [], tipRecent: [] };
   };
 
-  // Mathe zu Englisch etwa 3 : 1 (jeder vierte Themenblock ist Englisch)
+  // Mathe zu Englisch etwa 3 : 1 (jeder vierte Themenblock ist Englisch).
+  // Jeder vierte Block (der erste jeder Runde) ist eine Sachaufgabe zum Bauprojekt.
   E.pickTopic = function (st, r, R) {
-    let subject = r.blocks % 4 === 2 ? 'en' : 'math';
+    const slot = r.blocks % 4;
+    const subject = slot === 2 ? 'en' : 'math';
     let list = BW.topics[st.cls].filter(t => t.subject === subject);
     if (!list.length) list = BW.topics[st.cls];
+    if (subject === 'math') {
+      const build = list.filter(t => t.build), other = list.filter(t => !t.build);
+      if (slot === 0 && build.length) list = build;
+      else if (other.length) list = other;
+    }
     if (list.length > 1) list = list.filter(t => t.id !== r.topic);
     const score = new Map(list.map(t => [t.id,
       (r.used[t.id] ? 100 : 0) + BW.state.topic(st, t.id).played / E.BLOCK + R.next() * 2]));
     return list.slice().sort((a, b) => score.get(a.id) - score.get(b.id))[0];
   };
 
-  E.make = function (topic, level, R, avoidQ) {
-    let t;
-    for (let i = 0; i < 4; i++) {
-      t = topic.gen(level, R);
-      if ((t.q + (t.plain || '')) !== avoidQ) break;
+  // Erzeugt eine Aufgabe und meidet dabei, was zuletzt schon dran war
+  E.make = function (topic, level, R, avoidQ, st, project) {
+    const prev = BW.ctx;
+    BW.ctx = st ? { st, project: project || null } : null;
+    const seen = st ? (st.seen[topic.id] || (st.seen[topic.id] = [])) : null;
+    let best = null, bestScore = Infinity;
+    try {
+      for (let i = 0; i < 12; i++) {
+        const t = topic.gen(level, R), k = BW.taskKey(t);
+        let score = (t.q + (t.plain || '')) === avoidQ ? 1000 : 0;
+        if (seen) { const j = seen.indexOf(k); if (j >= 0) score += 1 + j; }
+        if (score < bestScore) { best = { t, k }; bestScore = score; }
+        if (score === 0) break;
+      }
+    } finally { BW.ctx = prev; }
+    if (seen) {
+      const j = seen.indexOf(best.k);
+      if (j >= 0) seen.splice(j, 1);
+      seen.push(best.k);
+      if (seen.length > E.SEEN) seen.shift();
     }
+    const t = best.t;
     t.type = t.type || 'num';
     t.topic = topic.id;
     t.level = level;
@@ -42,14 +69,57 @@
     return { kind: 'end' };
   };
 
-  // Liefert den nächsten Schritt: Erklärung, Aufgabe, Wissenskarte oder Rundenende
+  // Tipp fürs Tipp-Buch: erst neue aus den Bereichen des Projekts, dann andere neue, dann bekannte
+  E.tipCard = function (st, r, R, P) {
+    const locked = BW.tips.filter(t => !st.tips.includes(t.id));
+    let pool = P ? locked.filter(t => P.cats.includes(t.cat)) : [];
+    if (!pool.length) pool = locked;
+    let tip;
+    const isNew = pool.length > 0;
+    if (isNew) tip = R.pick(pool);
+    else {
+      const known = BW.tips.filter(t => !r.tipRecent.includes(t.id));
+      tip = R.pick(known.length ? known : BW.tips);
+    }
+    if (isNew) { st.tips.push(tip.id); r.newTips.push(tip.id); }
+    r.tipRecent.push(tip.id);
+    if (r.tipRecent.length > 20) r.tipRecent.shift();
+    return { kind: 'tip', tip, isNew, count: st.tips.length, total: BW.tips.length };
+  };
+
+  // Bau-Karte: abwechselnd der nächste Bauschritt und ein Tipp
+  E.card = function (st, r, R) {
+    const P = r.project && BW.project(r.project);
+    r.cards++;
+    if (P && !r.finished && r.cards % 2 === 1) {
+      const step = Math.min(st.projStep[P.id] || 0, P.steps.length - 1);
+      const card = { kind: 'step', project: P, index: step, step: P.steps[step], total: P.steps.length, done: false };
+      r.steps++;
+      if (step + 1 >= P.steps.length) {
+        st.projStep[P.id] = 0;
+        st.projDone[P.id] = (st.projDone[P.id] || 0) + 1;
+        r.finished = true;
+        card.done = true;
+        card.bonus = {};
+        for (const res of BW.world.area(st.area).res) {
+          BW.world.add(st, res, E.PROJECT_BONUS);
+          r.gains[res] = (r.gains[res] || 0) + E.PROJECT_BONUS;
+          card.bonus[res] = E.PROJECT_BONUS;
+        }
+      } else {
+        st.projStep[P.id] = step + 1;
+      }
+      return card;
+    }
+    return E.tipCard(st, r, R, P);
+  };
+
+  // Liefert den nächsten Schritt: Erklärung, Aufgabe, Bau-Karte oder Rundenende
   E.next = function (st, r, R) {
     if (r.done) return { kind: 'end' };
-    if (r.pendingFact) {
-      r.pendingFact = false;
-      const fact = BW.facts[st.factIdx % BW.facts.length];
-      st.factIdx++;
-      return { kind: 'fact', fact };
+    if (r.pendingCard) {
+      r.pendingCard = false;
+      return E.card(st, r, R);
     }
     if (r.n > 0 && Date.now() - r.start >= E.ROUND_MS) return E.finish(st, r);
 
@@ -68,7 +138,7 @@
       return { kind: 'intro', topic };
     }
     const topic = BW.findTopic(st.cls, r.topic);
-    const task = E.make(topic, BW.state.topic(st, topic.id).level, R, r.lastQ);
+    const task = E.make(topic, BW.state.topic(st, topic.id).level, R, r.lastQ, st, r.project && BW.project(r.project));
     r.lastQ = task.q + (task.plain || '');
     return { kind: 'task', task, topic, review: false };
   };
@@ -111,7 +181,7 @@
       r.gains[res] = (r.gains[res] || 0) + n;
       out.gain = { res, n, bonus };
     }
-    if (r.n % 5 === 0) r.pendingFact = true;
+    if (r.n % E.CARD_EVERY === 0) r.pendingCard = true;
     return out;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

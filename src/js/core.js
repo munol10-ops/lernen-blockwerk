@@ -69,6 +69,47 @@
     return R.shuffle([...set]);
   };
 
+  // Zufallsbeutel: jede Vorlage kommt einmal dran, bevor sich eine wiederholt.
+  // Der Beutel liegt im Spielstand (BW.ctx.st); ohne Spielstand (Tests) einfach zufällig.
+  BW.ctx = null;
+  BW.bag = function (key, n, R) {
+    const st = BW.ctx && BW.ctx.st;
+    if (!st || n <= 1) return R.int(0, Math.max(0, n - 1));
+    const bags = st.bags || (st.bags = {});
+    let b = bags[key];
+    if (!b || b.n !== n || !Array.isArray(b.left) || !b.left.length) {
+      const last = b ? b.last : -1;
+      const left = R.shuffle([...Array(n).keys()]);
+      if (left[left.length - 1] === last) [left[0], left[left.length - 1]] = [left[left.length - 1], left[0]];
+      b = bags[key] = { n, left, last };
+    }
+    const i = b.left.pop();
+    b.last = i;
+    return i;
+  };
+  BW.bagPick = (key, arr, R) => arr[BW.bag(key, arr.length, R)];
+
+  // Sachaufgabe wählen: im Bauprojekt meist eine Aufgabe zum Projekt, sonst eine allgemeine
+  BW.sachPick = function (cls, SACH, L, R) {
+    const P = BW.ctx && BW.ctx.project;
+    const own = P && P.sach && P.sach[cls] ? P.sach[cls].filter(x => L >= x[0] && L <= x[1]) : [];
+    if (own.length && R.chance(0.6)) {
+      const [q, ans, hint, expr] = BW.bagPick(`p:${P.id}:${cls}:${L}`, own, R)[2](R);
+      return { q, answer: String(ans), hint, meta: { kind: 'expr', expr },
+        html: `<div class="projtag">🔨 Bauprojekt: ${BW.esc(P.name)}</div>` };
+    }
+    const [q, ans, hint, expr] = BW.bagPick(`s:${cls}:${L}`, SACH[L], R)(R);
+    return { q, answer: String(ans), hint, meta: { kind: 'expr', expr } };
+  };
+
+  // Kurzer Fingerabdruck einer Aufgabe, um Wiederholungen zu erkennen
+  BW.taskKey = function (t) {
+    const s = t.q + '|' + (t.plain || '') + '|' + (t.html || '') + '|' + t.answer;
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  };
+
   // Würfeln, bis eine Bedingung erfüllt ist
   BW.roll = function (make, ok) {
     for (let i = 0; i < 5000; i++) { const v = make(); if (ok(v)) return v; }

@@ -290,9 +290,7 @@
     id: 'sach4', title: 'Sachaufgaben',
     intro: 'Lies genau und überlege, was du weißt und was gefragt ist. Oft brauchst du zwei Rechenschritte.',
     example: '3 Truhen mit je 64 Blöcken, 50 verbaut: 3 · 64 − 50 = 142.',
-    gen(L, R) {
-      const [q, ans, hint, expr] = R.pick(SACH[L])(R);
-      return { q, answer: String(ans), hint, meta: ex(expr) };
-    }
+    build: true,
+    gen: (L, R) => BW.sachPick('k4', SACH, L, R)
   });
 })(typeof window !== 'undefined' ? window : globalThis);
