@@ -24,6 +24,28 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 const sum = a => a.reduce((s, x) => s + x, 0);
 const hm = (h, m) => `${h}:${String(m).padStart(2, '0')} Uhr`;
 
+// Eigene Tabellen für Merkwissen und Schätzaufgaben (nicht aus der App übernommen)
+const FACT = { hmin: 60, tagh: 24, woche: 7, jahr: 12, halbh: 30, viertelh: 15, dreiv: 45, minsek: 60, halbm: 50, viertelm: 25,
+  mcm: 100, eurct: 100, kmm: 1000, kgg: 1000, halbkg: 500, tagmin: 3 };
+const ESTIMATE = { 'ein Bleistift': '15 cm', 'eine Tür (Höhe)': '2 m', 'ein Radiergummi': '4 cm', 'ein Schulbus': '12 m', 'dein Schuh': '20 cm',
+  'ein Lineal': '30 cm', 'ein Teelöffel': '12 cm', 'ein Bett (Länge)': '2 m', 'ein Kind (Größe)': '130 cm', 'ein Klassenzimmer (Länge)': '9 m',
+  'ein Buch (Höhe)': '25 cm', 'ein Fußballtor (Breite)': '7 m',
+  'ein Apfel': '150 g', 'eine Tafel Schokolade': '100 g', 'ein Fahrrad': '15 kg', 'ein Auto': '1 t', 'eine Milchtüte (1 Liter)': '1 kg',
+  'ein Elefant': '5 t', 'ein Hund': '20 kg', 'eine Feder': '1 g', 'ein Schulranzen': '5 kg', 'ein Brot': '500 g',
+  'ein Marathonlauf': '42 km', 'ein Fußballfeld': '100 m', 'ein Fingernagel': '1 cm', 'eine Ameise': '5 mm',
+  'ein Haus mit 3 Stockwerken': '10 m', 'einmal Zähneputzen': '3 min', 'eine Nacht Schlaf': '10 h', 'ein Wimpernschlag': '1 s', 'eine Schulstunde': '45 min' };
+const calc = e => { if (!/^[\d+\-*/() ]+$/.test(e)) throw new Error('unerlaubter Ausdruck ' + e); return Function(`return (${e})`)(); };
+const uniqueExt = (vals, want) => {
+  const ext = want === 'min' ? Math.min(...vals) : Math.max(...vals);
+  if (vals.filter(v => v === ext).length !== 1) throw new Error('kein eindeutiges Ergebnis');
+  return vals.indexOf(ext);
+};
+const minCoins = (amount, coins) => { // dynamische Programmierung statt „größte Münze zuerst“
+  const best = [0];
+  for (let a = 1; a <= amount; a++) best[a] = Math.min(...coins.filter(c => c <= a).map(c => best[a - c] + 1));
+  return best[amount];
+};
+
 function expected(t) {
   const m = t.meta;
   switch (m.kind) {
@@ -65,6 +87,26 @@ function expected(t) {
     case 'enSum': return words(m.a + m.b);
     case 'weekday': return DAYS[(DAYS.indexOf(m.day) + (m.rel === 'after' ? 1 : 6)) % 7];
     case 'sentence': return m.key || (m.dir === 'en-de' ? m.de : m.en);
+    case 'maxOf': return m.labels[uniqueExt(m.vals, m.want)];
+    case 'cmpExpr': { const a = calc(m.a), b = calc(m.b); return a < b ? '<' : a > b ? '>' : '='; }
+    case 'pickExpr': {
+      const hits = m.exprs.map((e, i) => calc(e) === m.target ? i : -1).filter(i => i >= 0);
+      if (hits.length !== 1) throw new Error(`${hits.length} passende Aufgaben`);
+      return m.labels[hits[0]];
+    }
+    case 'claim': return calc(m.expr) === m.shown ? 'stimmt' : 'stimmt nicht';
+    case 'divisible': return m.n % m.d === 0 ? 'Ja' : 'Nein';
+    case 'fact': if (!(m.key in FACT)) throw new Error('unbekanntes Merkwissen'); return String(FACT[m.key]);
+    case 'estimate': if (!(m.obj in ESTIMATE)) throw new Error('unbekannter Gegenstand'); return ESTIMATE[m.obj];
+    case 'nextTen': return String(Math.floor(m.n / 10) * 10 + (m.dir === 'up' ? 10 : 0));
+    case 'closest': { const tg = calc(m.expr); return m.labels[uniqueExt(m.vals.map(v => Math.abs(v - tg)), 'min')]; }
+    case 'digits': {
+      const perms = (ds, k) => k === 0 ? [''] : ds.flatMap((d, i) => perms(ds.filter((_, j) => j !== i), k - 1).map(r => d + r));
+      const nums = perms(m.digits.map(String), m.len).filter(s => s[0] !== '0').map(Number);
+      return String(m.want === 'max' ? Math.max(...nums) : Math.min(...nums));
+    }
+    case 'repAdd': return `${m.k} · ${m.n}`;
+    case 'coins': return String(minCoins(m.amount, m.coins || [1, 2, 5, 10, 20, 50]));
     default: throw new Error('unbekannte Art ' + m.kind);
   }
 }
@@ -80,7 +122,7 @@ function problems(t) {
   if (t.type === 'choice') {
     if (!t.choices.includes(t.answer)) p.push('Lösung fehlt in der Auswahl');
     if (new Set(t.choices).size !== t.choices.length) p.push('doppelte Auswahl');
-    if (t.choices.length < 3) p.push('zu wenig Auswahl');
+    if (t.choices.length < (['claim', 'divisible'].includes(t.meta.kind) ? 2 : 3)) p.push('zu wenig Auswahl');
   }
   if (t.type === 'build') {
     const pool = [...t.tiles];
@@ -291,6 +333,19 @@ console.log('\n=== Abwechslung ===');
   const low = rows.filter(x => x.after < 12).map(x => `${x.id} (${x.after})`);
   if (low.length) console.log('  wenig Auswahl (kommt mit der Aufgaben-Erweiterung): ' + low.join(', '));
   if (worse.length > rows.length / 10) { failures++; console.log('  ✘ Sperre wirkt nicht: ' + worse.map(x => x.id).join(', ')); }
+}
+
+// ---------- 9) Wortlisten Englisch ----------
+console.log('\n=== Wortlisten Englisch ===');
+{
+  const rows = [];
+  for (const cls of ['k2', 'k4']) for (const t of BW.topics[cls].filter(t => t.subject === 'en' && t.list)) {
+    const en = t.list.map(x => x.en), de = t.list.map(x => x.de);
+    const dup = en.filter((x, i) => en.indexOf(x) !== i).concat(de.filter((x, i) => de.indexOf(x) !== i));
+    if (dup.length) { failures++; console.log(`  ✘ ${t.id}: doppelt ${dup.join(', ')}`); }
+    rows.push(`${t.id} ${t.list.length}`);
+  }
+  console.log('Wörter je Thema: ' + rows.join(', '));
 }
 
 console.log(failures ? `\nERGEBNIS: ${failures} Problem(e) gefunden.` : '\nERGEBNIS: alles korrekt.');

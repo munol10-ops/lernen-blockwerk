@@ -102,6 +102,21 @@
     return { q, answer: String(ans), hint, meta: { kind: 'expr', expr } };
   };
 
+  // Weitere Aufgabenformen an ein Thema hängen: { stufe: [R => aufgabe, …] }.
+  // Die alte Form bleibt eine von mehreren; der Zufallsbeutel wechselt zwischen allen.
+  BW.extendTopic = function (cls, id, levels) {
+    const t = BW.findTopic(cls, id);
+    if (!t) throw new Error('Thema fehlt: ' + id);
+    const base = t.gen;
+    t.formats = levels;
+    t.gen = function (L, R) {
+      const more = levels[L] || [];
+      if (!more.length) return base.call(t, L, R);
+      const i = BW.bag(`x:${cls}:${id}:${L}`, more.length + 1, R);
+      return i === 0 ? base.call(t, L, R) : more[i - 1](R);
+    };
+  };
+
   // Kurzer Fingerabdruck einer Aufgabe, um Wiederholungen zu erkennen
   BW.taskKey = function (t) {
     const s = t.q + '|' + (t.plain || '') + '|' + (t.html || '') + '|' + t.answer;

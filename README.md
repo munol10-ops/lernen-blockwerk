@@ -11,11 +11,13 @@ keine Konten, kein Tracking. Alle Grafiken sind selbst mit SVG gezeichnet.
 
 Etwa 75 % Mathe und 25 % Englisch (jeder vierte Themenblock einer Runde ist Englisch).
 Alle Mathe-Aufgaben werden mit Zufallszahlen erzeugt, jedes Thema hat 5 Schwierigkeitsstufen.
+Jede Stufe hat mehrere Aufgabenformen (zum Beispiel Zahlenmauer, Uhr-Bilder zur Auswahl, Überschlag,
+„Stimmt das?“, Ziffernkarten, Schätzen), die abwechselnd drankommen.
 
 | | Klasse 2 | Klasse 4 |
 |---|---|---|
 | Mathe | Zahlen bis 100, Plus und Minus mit Zehnerübergang, Einmaleins, Uhrzeit, Geld (€/ct), Längen (cm/m), Sachaufgaben | Zahlen bis 1 000 000, schriftlich addieren, subtrahieren, multiplizieren und dividieren, Größen (Gewicht, Zeit, Längen), Fläche und Umfang, Sachaufgaben |
-| Englisch | Farben, Zahlen 1–10, Tiere, Begrüßung | Zahlen bis 100, Tiere, Essen, Kleidung, Körper, Wochentage, Sätze mit „I like …“, „I have …“, „Can I …?“ |
+| Englisch | Farben, Zahlen 1–10, Tiere, Begrüßung, Bauen (Pixelbilder), Essen | Zahlen bis 100, Tiere, Essen, Kleidung, Körper, Wochentage und Monate, Sätze mit „I like …“, „I have …“, „Can I …?“, Bauen und Werkzeug (Pixelbilder), Schule |
 
 ## So funktioniert eine Runde
 
@@ -60,6 +62,7 @@ src/              Klartext der App (läuft direkt im Browser: src/index.html öf
   js/app.js       Oberfläche
   js/speech.js    Vorlesen
   js/topics/      Aufgaben-Generatoren: math2.js, math4.js, english.js, en2.js, en4.js
+                  more2.js, more4.js (weitere Aufgabenformen je Stufe), en-more.js (mehr Wörter, Bau-Englisch)
 tests/check.mjs   Rechnet die erzeugten Aufgaben unabhängig nach
 build.sh          Erzeugt docs/ (verschlüsselt, wird nicht eingecheckt)
 .github/workflows/pages.yml  Prüft, baut und veröffentlicht automatisch
@@ -75,6 +78,8 @@ Zeigt je Klasse 20 zufällige Aufgaben mit nachgerechneter Lösung, prüft danac
 und Stufe, die Länge der Erklärungen sowie Schwierigkeitsanpassung, Wiederholung und Fächermischung.
 Außerdem: alle Sachaufgaben der Bauprojekte, alle Bau-Bilder und Tipps, den Ablauf „Bau-Karte nach je
 2 Aufgaben“ bis zum fertigen Projekt sowie Zufallsbeutel und Wiederholungssperre.
+Auswahl-Aufgaben (größte Zahl, Überschlag, „Stimmt das?“, Merkwissen, Schätzen …) werden mit eigenen
+Tabellen und Rechnungen geprüft, Englisch-Wortlisten auf doppelte Wörter.
 Benötigt nur Node.js (getestet mit Version 22).
 
 ## Veröffentlichen mit Passwortschutz
