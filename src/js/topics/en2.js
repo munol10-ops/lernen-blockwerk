@@ -26,11 +26,11 @@
   ]);
 
   add({ id: 'en2farben', title: 'Englisch: Farben', intro: 'Farben heißen auf Englisch anders als auf Deutsch. Tippe auf 🔊, dann hörst du, wie man sie ausspricht.',
-    example: 'rot = red, blau = blue', exampleSay: 'red, blue', gen: (L, R) => EN.vocab(R, L, COLORS) });
+    example: 'rot = red, blau = blue', exampleSay: 'red, blue', list: COLORS, gen: (L, R) => EN.vocab(R, L, COLORS) });
   add({ id: 'en2zahlen', title: 'Englisch: Zahlen 1–10', intro: 'Auf Englisch zählst du one, two, three und so weiter. Hör gut zu und sprich leise mit.',
-    example: '3 = three', exampleSay: 'one, two, three', gen: (L, R) => EN.vocab(R, L, NUMBERS) });
+    example: '3 = three', exampleSay: 'one, two, three', list: NUMBERS, gen: (L, R) => EN.vocab(R, L, NUMBERS) });
   add({ id: 'en2tiere', title: 'Englisch: Tiere', intro: 'Viele Tiere klingen auf Englisch ähnlich wie auf Deutsch. Hör genau hin!',
-    example: 'Hund = dog, Katze = cat', exampleSay: 'dog, cat', gen: (L, R) => EN.vocab(R, L, ANIMALS) });
+    example: 'Hund = dog, Katze = cat', exampleSay: 'dog, cat', list: ANIMALS, gen: (L, R) => EN.vocab(R, L, ANIMALS) });
   add({ id: 'en2hallo', title: 'Englisch: Begrüßung', intro: 'Mit „hello“ begrüßt du jemanden, mit „goodbye“ verabschiedest du dich. Hier lernst du noch mehr solche Sätze.',
-    example: 'Guten Morgen = good morning', exampleSay: 'Good morning!', gen: (L, R) => EN.vocab(R, L, GREETINGS) });
+    example: 'Guten Morgen = good morning', exampleSay: 'Good morning!', list: GREETINGS, gen: (L, R) => EN.vocab(R, L, GREETINGS) });
 })(typeof window !== 'undefined' ? window : globalThis);

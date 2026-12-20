@@ -67,22 +67,23 @@
   ]).filter(x => x.en !== x.de.toLowerCase()); // gleiche Wörter (Hand, Arm, Finger) wären zu leicht
   const DAYS = EN.list([['Monday', 'Montag'], ['Tuesday', 'Dienstag'], ['Wednesday', 'Mittwoch'], ['Thursday', 'Donnerstag'],
     ['Friday', 'Freitag'], ['Saturday', 'Samstag'], ['Sunday', 'Sonntag']]);
+  const TAGE = DAYS.slice(); // Wörterliste (wird um Monate ergänzt), DAYS bleibt nur die Woche
 
   add({ id: 'en4tiere', title: 'Englisch: Tiere', intro: 'Hier lernst du Tiere aus dem Zoo und vom Bauernhof. Sprich die Wörter laut nach.',
-    example: 'Elefant = elephant', exampleSay: 'elephant', gen: (L, R) => EN.vocab(R, L, ANIMALS, T) });
+    example: 'Elefant = elephant', exampleSay: 'elephant', list: ANIMALS, gen: (L, R) => EN.vocab(R, L, ANIMALS, T) });
   add({ id: 'en4essen', title: 'Englisch: Essen und Trinken', intro: 'Mit diesen Wörtern sagst du, was du gern isst und trinkst. In England heißen Pommes „chips“.',
-    example: 'Apfel = apple', exampleSay: 'apple', gen: (L, R) => EN.vocab(R, L, FOOD, T) });
+    example: 'Apfel = apple', exampleSay: 'apple', list: FOOD, gen: (L, R) => EN.vocab(R, L, FOOD, T) });
   add({ id: 'en4kleidung', title: 'Englisch: Kleidung', intro: 'Kleidung heißt auf Englisch „clothes“. In England ist „trousers“ eine lange Hose.',
-    example: 'Schuhe = shoes', exampleSay: 'shoes', gen: (L, R) => EN.vocab(R, L, CLOTHES, T) });
+    example: 'Schuhe = shoes', exampleSay: 'shoes', list: CLOTHES, gen: (L, R) => EN.vocab(R, L, CLOTHES, T) });
   add({ id: 'en4koerper', title: 'Englisch: Körper', intro: 'Das sind die Teile deines Körpers auf Englisch. Zeig beim Sprechen auf das Körperteil!',
-    example: 'Nase = nose', exampleSay: 'nose', gen: (L, R) => EN.vocab(R, L, BODY, T) });
+    example: 'Nase = nose', exampleSay: 'nose', list: BODY, gen: (L, R) => EN.vocab(R, L, BODY, T) });
 
   add({
-    id: 'en4tage', title: 'Englisch: Wochentage',
-    intro: 'Auf Englisch schreibt man die Wochentage immer groß. Die Woche beginnt mit Monday.',
+    id: 'en4tage', title: 'Englisch: Wochentage und Monate', list: TAGE,
+    intro: 'Auf Englisch schreibt man Wochentage und Monate immer groß. Die Woche beginnt mit Monday, das Jahr mit January.',
     example: 'Montag = Monday', exampleSay: 'Monday, Tuesday, Wednesday',
     gen(L, R) {
-      if (L !== 4) return EN.vocab(R, L, DAYS, T);
+      if (L !== 4) return EN.vocab(R, L, TAGE, T);
       const i = R.int(0, 6), after = R.chance(0.6), day = DAYS[i].en, ans = DAYS[(i + (after ? 1 : 6)) % 7].en;
       const opts = R.shuffle([ans, ...R.shuffle(DAYS.map(d => d.en).filter(d => d !== ans && d !== day)).slice(0, 2)]);
       return { type: 'choice', q: after ? 'Welcher Tag kommt danach?' : 'Welcher Tag kommt davor?',
@@ -107,7 +108,7 @@
   ].map(([en, de, key]) => ({ en, de, key }));
 
   add({
-    id: 'en4saetze', title: 'Englisch: Sätze',
+    id: 'en4saetze', title: 'Englisch: Sätze', list: SENT,
     intro: 'Mit „I like …“ sagst du, was du magst, und mit „I have …“, was du hast. Mit „Can I …?“ fragst du, ob du etwas darfst.',
     example: 'I like apples. = Ich mag Äpfel.', exampleSay: 'I like apples.',
     gen(L, R) {

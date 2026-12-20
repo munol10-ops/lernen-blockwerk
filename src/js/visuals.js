@@ -35,6 +35,9 @@
 
   // Analoge Uhr
   V.clock = function (h, m) {
+    return `<div class="visbox">${V.clockFace(h, m)}<div class="legend"><span class="lh">kurzer Zeiger: Stunden</span> <span class="lm">langer Zeiger: Minuten</span></div></div>`;
+  };
+  V.clockFace = function (h, m) {
     const c = 100; let body = `<circle cx="${c}" cy="${c}" r="94" fill="#fffbe8" stroke="${INK}" stroke-width="8"/>`;
     for (let i = 0; i < 60; i++) {
       const a = i * Math.PI / 30, big = i % 5 === 0, r1 = big ? 78 : 84;
@@ -48,7 +51,22 @@
     body += `<line x1="${c}" y1="${c}" x2="${c}" y2="${c - 45}" stroke="#2a5db0" stroke-width="10" stroke-linecap="square" transform="rotate(${ha} ${c} ${c})"/>`;
     body += `<line x1="${c}" y1="${c}" x2="${c}" y2="${c - 76}" stroke="#b3261e" stroke-width="6" stroke-linecap="square" transform="rotate(${ma} ${c} ${c})"/>`;
     body += `<rect x="${c - 7}" y="${c - 7}" width="14" height="14" fill="${INK}"/>`;
-    return `<div class="visbox">${svg(200, 200, body, 'clock')}<div class="legend"><span class="lh">kurzer Zeiger: Stunden</span> <span class="lm">langer Zeiger: Minuten</span></div></div>`;
+    return svg(200, 200, body, 'clock');
+  };
+
+  // Zahlenmauer aus Steinblöcken: rows von oben nach unten, Zelle = Zahl oder '?'
+  V.wall = function (rows) {
+    const w = 64, h = 44, n = rows[rows.length - 1].length, W = n * w + 4;
+    let body = '';
+    rows.forEach((row, r) => {
+      const off = (n - row.length) * w / 2;
+      row.forEach((v, i) => {
+        const x = 2 + off + i * w, y = 2 + r * h, q = v === '?';
+        body += rect(x, y, w, h, q ? '#f6c933' : '#b9b4aa');
+        body += `<text x="${x + w / 2}" y="${y + h / 2 + 8}" text-anchor="middle" font-size="24" font-weight="800" fill="${INK}">${v}</text>`;
+      });
+    });
+    return `<div class="visbox">${svg(W, rows.length * h + 4, body, 'wall')}</div>`;
   };
 
   // Münzen und Scheine (eigene, vereinfachte Darstellung)
