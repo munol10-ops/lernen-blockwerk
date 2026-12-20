@@ -13,6 +13,8 @@ Etwa 75 % Mathe und 25 % Englisch (jeder vierte Themenblock einer Runde ist Engl
 Alle Mathe-Aufgaben werden mit Zufallszahlen erzeugt, jedes Thema hat 5 Schwierigkeitsstufen.
 Jede Stufe hat mehrere Aufgabenformen (zum Beispiel Zahlenmauer, Uhr-Bilder zur Auswahl, Überschlag,
 „Stimmt das?“, Ziffernkarten, Schätzen), die abwechselnd drankommen.
+Viele Aufgaben haben ein Bild: Zahlenstrahl, Mauern und Böden zum Abzählen (Malnehmen, Fläche),
+Werkbank- und Ofen-Rezepte, Säulendiagramme mit Erzen und passende Symbole zu den Sachaufgaben.
 
 | | Klasse 2 | Klasse 4 |
 |---|---|---|
@@ -51,7 +53,7 @@ Die Eltern-Ansicht (hinter einer Rechenaufgabe) zeigt den Stand je Thema und kan
 src/              Klartext der App (läuft direkt im Browser: src/index.html öffnen)
   index.html, style.css
   js/core.js      Zufall, Formatierung, Antwortprüfung
-  js/visuals.js   Bilder zu Aufgaben (Uhr, Münzen, Lineal, Kästchen, Rechnen untereinander)
+  js/visuals.js   Bilder zu Aufgaben (Uhr, Münzen, Lineal, Kästchen, Rechnen untereinander, Zahlenstrahl, Diagramm)
   js/world.js     Gebiete, Rohstoffe, Bauwerke, Pixelgrafiken
   js/items.js     Gegenstände als eigene 8·8-Pixelbilder (Werkzeuge, Blöcke, Redstone, Tiere …)
   js/buildvis.js  Bau-Bilder: Werkbank-Raster, Ofen, Baupläne, Materiallisten, Vergleichsbalken
@@ -63,6 +65,7 @@ src/              Klartext der App (läuft direkt im Browser: src/index.html öf
   js/speech.js    Vorlesen
   js/topics/      Aufgaben-Generatoren: math2.js, math4.js, english.js, en2.js, en4.js
                   more2.js, more4.js (weitere Aufgabenformen je Stufe), en-more.js (mehr Wörter, Bau-Englisch)
+                  pics.js (Aufgaben mit Bildern: Zahlenstrahl, Mauern, Böden, Rezepte, Diagramme)
 tests/check.mjs   Rechnet die erzeugten Aufgaben unabhängig nach
 build.sh          Erzeugt docs/ (verschlüsselt, wird nicht eingecheckt)
 .github/workflows/pages.yml  Prüft, baut und veröffentlicht automatisch
