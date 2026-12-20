@@ -16,7 +16,7 @@
   // 4: Bild → Englisch (4 Antworten) · 5: Englisch schreiben (Kl. 4) bzw. Hören ohne Bild (Kl. 2)
   EN.vocab = function (R, L, list, opts) {
     const o = opts || {};
-    const item = R.pick(list);
+    const item = BW.bagPick('v:' + list[0].en + ':' + list.length, list, R);
     const others = R.shuffle(list.filter(x => x.en !== item.en && x.de !== item.de));
     const pickN = n => R.shuffle([item].concat(others.slice(0, n - 1)));
     const meta = dir => ({ kind: 'vocab', dir, en: item.en, de: item.de });

@@ -111,7 +111,7 @@
     intro: 'Mit „I like …“ sagst du, was du magst, und mit „I have …“, was du hast. Mit „Can I …?“ fragst du, ob du etwas darfst.',
     example: 'I like apples. = Ich mag Äpfel.', exampleSay: 'I like apples.',
     gen(L, R) {
-      const s = R.pick(SENT);
+      const s = BW.bagPick('en4saetze', SENT, R);
       const others = n => R.shuffle(SENT.filter(x => x !== s)).slice(0, n);
       if (L === 1) {
         const opt = R.shuffle([s, ...others(2)]);

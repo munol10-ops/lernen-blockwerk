@@ -291,9 +291,7 @@
     id: 'sach2', title: 'Sachaufgaben',
     intro: 'Lies die Aufgabe genau und finde die Frage. Überlege dann: Plus, Minus, Mal oder Geteilt?',
     example: '3 Kisten mit je 4 Erzen: 3 · 4 = 12 Erze.',
-    gen(L, R) {
-      const [q, ans, hint, expr] = R.pick(SACH[L])(R);
-      return { q, answer: String(ans), hint, meta: ex(expr) };
-    }
+    build: true,
+    gen: (L, R) => BW.sachPick('k2', SACH, L, R)
   });
 })(typeof window !== 'undefined' ? window : globalThis);

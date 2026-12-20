@@ -7,7 +7,8 @@
 
   S.fresh = cls => ({
     v: 1, cls, topics: {}, review: [], taskCount: 0, inv: {}, built: {},
-    area: 'wiese', unlocked: ['wiese'], rounds: 0, factIdx: 0
+    area: 'wiese', unlocked: ['wiese'], rounds: 0, factIdx: 0,
+    proj: null, projStep: {}, projDone: {}, tips: [], seen: {}, bags: {}
   });
 
   S.load = function (cls) {

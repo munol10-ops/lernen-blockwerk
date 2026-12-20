@@ -165,5 +165,133 @@ for (const cls of ['k2', 'k4'].filter(c => BW.topics[c].length)) {
   if (!up || !down) failures++;
 }
 
+// ---------- 5) Bauprojekte: Schritte, Bilder, Sachaufgaben ----------
+console.log('\n=== Bauprojekte ===');
+const sentences = s => s.replace(/z\. B\./g, 'zB').split(/(?<=[.!?])\s+/).filter(Boolean).length;
+const visOk = (html, where) => {
+  if (typeof html !== 'string' || !html.includes('<')) { failures++; console.log(`  ✘ ${where}: kein Bild`); return; }
+  if (/undefined|NaN|\[object/.test(html)) { failures++; console.log(`  ✘ ${where}: fehlerhaftes Bild`); }
+};
+for (const P of BW.projects) {
+  let n = 0, bad = 0;
+  if (P.steps.length < 5) { failures++; console.log(`  ✘ ${P.id}: nur ${P.steps.length} Schritte`); }
+  try { visOk(BW.bv.plan(P.final, { side: P.side }), P.id + ' Endbild'); } catch (e) { failures++; console.log(`  ✘ ${P.id} Endbild: ${e.message}`); }
+  P.steps.forEach((st, i) => {
+    if (!st.t || !st.x || sentences(st.x) > 3) { failures++; console.log(`  ✘ ${P.id} Schritt ${i + 1}: Text fehlt oder zu lang`); }
+    try { visOk(st.v(), `${P.id} Schritt ${i + 1}`); } catch (e) { failures++; console.log(`  ✘ ${P.id} Schritt ${i + 1}: ${e.message}`); }
+  });
+  for (const cls of ['k2', 'k4']) {
+    const list = P.sach[cls] || [];
+    for (let L = 1; L <= 5; L++) if (!list.some(x => L >= x[0] && L <= x[1])) { failures++; console.log(`  ✘ ${P.id} ${cls}: keine Sachaufgabe für Stufe ${L}`); }
+    const R = BW.rng(99);
+    list.forEach(([lo, hi, fn], j) => {
+      for (let i = 0; i < 300; i++) {
+        n++;
+        let t, p;
+        try {
+          const [q, ans, hint, expr] = fn(R);
+          t = { q, answer: String(ans), hint, type: 'num', meta: { kind: 'expr', expr } };
+          p = problems(t);
+          if (cls === 'k2' && Number(ans) > 100) p.push('Ergebnis über 100 in Klasse 2');
+        } catch (e) { p = ['Absturz: ' + e.message]; }
+        if (p.length) { bad++; if (bad <= 3) console.log(`  ✘ ${P.id} ${cls} Vorlage ${j + 1}: ${t ? t.q : ''} → ${p.join('; ')}`); }
+      }
+    });
+  }
+  failures += bad;
+  console.log(`${P.name.padEnd(14)} ${P.steps.length} Schritte, ${n} Sachaufgaben geprüft, ${bad} Fehler`);
+}
+// Sachaufgaben im Bauprojekt laufen über das Thema (mit Projekt-Zusammenhang)
+for (const cls of ['k2', 'k4']) {
+  const topic = BW.topics[cls].find(t => t.build), R = BW.rng(5), st = BW.state.fresh(cls);
+  let own = 0, n = 0, bad = 0;
+  for (const P of BW.projects) for (let L = 1; L <= 5; L++) for (let i = 0; i < 40; i++) {
+    const t = BW.engine.make(topic, L, R, '', st, P); n++;
+    if (t.html && t.html.includes(P.name)) own++;
+    if (problems(t).length) bad++;
+  }
+  failures += bad;
+  const share = Math.round(100 * own / n);
+  console.log(`Klasse ${cls[1]}: ${share} % der Sachaufgaben passen zum gewählten Bauprojekt, ${bad} Fehler`);
+  if (share < 40 || share > 80) { failures++; console.log('  ✘ Anteil der Projekt-Aufgaben weicht ab'); }
+}
+
+// ---------- 6) Tipp-Buch ----------
+console.log('\n=== Tipp-Buch ===');
+{
+  const ids = new Set(), cats = new Map(BW.tipCats.map(c => [c.id, 0]));
+  for (const t of BW.tips) {
+    if (ids.has(t.id)) { failures++; console.log(`  ✘ doppelte ID ${t.id}`); }
+    ids.add(t.id);
+    if (!cats.has(t.cat)) { failures++; console.log(`  ✘ ${t.id}: unbekannter Bereich ${t.cat}`); } else cats.set(t.cat, cats.get(t.cat) + 1);
+    if (!t.t || !t.x || sentences(t.x) > 3) { failures++; console.log(`  ✘ ${t.id}: Text fehlt oder zu lang`); }
+    try { visOk(t.v(), t.id); } catch (e) { failures++; console.log(`  ✘ ${t.id}: ${e.message}`); }
+  }
+  console.log(`${BW.tips.length} Tipps: ` + [...cats].map(([c, k]) => `${BW.tipCats.find(x => x.id === c).name} ${k}`).join(', '));
+  if (BW.tips.length < 80) { failures++; console.log('  ✘ weniger als 80 Tipps'); }
+}
+
+// ---------- 7) Runde mit Bauprojekt: Karte nach je 2 Aufgaben ----------
+console.log('\n=== Runde mit Bauprojekt ===');
+{
+  const R = BW.rng(21), st = BW.state.fresh('k4'), P = BW.projects[1], r = BW.engine.newRound(P.id);
+  st.proj = P.id;
+  let tasks = 0, sinceCard = 0, okGap = true, steps = 0, tips = 0, doneAt = -1, k = 0, sach = 0;
+  const invBefore = JSON.stringify(st.inv);
+  while (tasks < 40 && k++ < 500) {
+    const nx = BW.engine.next(st, r, R);
+    if (nx.kind === 'task') {
+      tasks++; sinceCard++;
+      if (nx.topic.build) sach++;
+      BW.engine.answer(st, r, nx, true, R);
+    } else if (nx.kind === 'step' || nx.kind === 'tip') {
+      if (sinceCard !== 2) okGap = false;
+      sinceCard = 0;
+      if (nx.kind === 'step') { steps++; if (nx.done) doneAt = steps; } else tips++;
+    }
+  }
+  const uniqTips = new Set(st.tips).size === st.tips.length;
+  const done = (st.projDone[P.id] || 0) === 1 && doneAt === P.steps.length;
+  console.log(`${tasks} Aufgaben (${sach} Sachaufgaben), ${steps} Bauschritte, ${tips} Tipps, Karte immer nach 2 Aufgaben: ${okGap ? '✔' : '✘'}`);
+  console.log(`Projekt „${P.name}“ nach ${doneAt} Schritten fertig: ${done ? '✔' : '✘'} | Tipps ohne Doppelte: ${uniqTips ? '✔' : '✘'} | Bonus-Rohstoffe: ${JSON.stringify(st.inv) !== invBefore ? '✔' : '✘'}`);
+  if (!okGap || !done || !uniqTips || steps !== P.steps.length) failures++;
+  // Fortschritt bleibt über Runden erhalten
+  const st2 = BW.state.fresh('k2'), P2 = BW.projects[0];
+  const r1 = BW.engine.newRound(P2.id);
+  for (let i = 0; i < 2; i++) { r1.pendingCard = true; BW.engine.next(st2, r1, R); r1.cards = 0; }
+  const r2 = BW.engine.newRound(P2.id); r2.pendingCard = true;
+  const c2 = BW.engine.next(st2, r2, R);
+  const keep = c2.kind === 'step' && c2.index === 2;
+  console.log(`Nächste Runde macht beim 3. Schritt weiter: ${keep ? '✔' : '✘'}`);
+  if (!keep) failures++;
+}
+
+// ---------- 8) Abwechslung: Zufallsbeutel und Wiederholungssperre ----------
+console.log('\n=== Abwechslung ===');
+{
+  const R = BW.rng(8), st = BW.state.fresh('k2');
+  BW.ctx = { st };
+  const seq = Array.from({ length: 30 }, () => BW.bag('test', 10, R));
+  BW.ctx = null;
+  let fair = true;
+  for (let i = 0; i < 30; i += 10) if (new Set(seq.slice(i, i + 10)).size !== 10) fair = false;
+  console.log(`Zufallsbeutel: jede von 10 Vorlagen genau einmal je Durchgang: ${fair ? '✔' : '✘'}`);
+  if (!fair) failures++;
+  let rows = [];
+  for (const cls of ['k2', 'k4']) for (const topic of BW.topics[cls]) for (let L = 1; L <= 5; L++) {
+    const Ra = BW.rng(L * 31), Rb = BW.rng(L * 31), stx = BW.state.fresh(cls);
+    const a = new Set(), b = new Set();
+    for (let i = 0; i < 20; i++) { a.add(BW.taskKey(BW.engine.make(topic, L, Ra, ''))); b.add(BW.taskKey(BW.engine.make(topic, L, Rb, '', stx))); }
+    rows.push({ id: `${topic.id} St.${L}`, before: a.size, after: b.size });
+  }
+  const worse = rows.filter(x => x.after < x.before);
+  const full = rows.filter(x => x.after === 20).length;
+  const avg = k => (rows.reduce((s, x) => s + x[k], 0) / rows.length).toFixed(1);
+  console.log(`20 Aufgaben hintereinander: verschiedene im Schnitt vorher ${avg('before')}, jetzt ${avg('after')}; ganz ohne Wiederholung: ${full} von ${rows.length} Themen-Stufen`);
+  const low = rows.filter(x => x.after < 12).map(x => `${x.id} (${x.after})`);
+  if (low.length) console.log('  wenig Auswahl (kommt mit der Aufgaben-Erweiterung): ' + low.join(', '));
+  if (worse.length > rows.length / 10) { failures++; console.log('  ✘ Sperre wirkt nicht: ' + worse.map(x => x.id).join(', ')); }
+}
+
 console.log(failures ? `\nERGEBNIS: ${failures} Problem(e) gefunden.` : '\nERGEBNIS: alles korrekt.');
 process.exit(failures ? 1 : 0);

@@ -1,11 +1,11 @@
 /* Blockwerk – Oberfläche: Bildschirme, Eingabe per Touch, Maus und Tastatur */
 (function (g) {
   'use strict';
-  const BW = g.BW, W = BW.world, E = BW.engine, S = BW.state, esc = BW.esc;
+  const BW = g.BW, W = BW.world, E = BW.engine, S = BW.state, esc = BW.esc, I = BW.items;
   const app = document.getElementById('app');
   const R = BW.rng();
   const NAMES = { k2: 'Klasse 2', k4: 'Klasse 4' };
-  const ui = { screen: '', cls: null, st: null, round: null, cur: null, input: '', tiles: null, answered: false, timer: 0, auto: 0, gate: 0 };
+  const ui = { screen: '', cls: null, st: null, round: null, cur: null, input: '', tiles: null, answered: false, timer: 0, auto: 0, gate: 0, bookCat: 'bauen' };
 
   function render(screen, html) {
     clearTimeout(ui.auto);
@@ -72,7 +72,11 @@
         <h2>${NAMES[ui.cls]}</h2>
       </header>
       ${msg ? `<div class="toast" role="status">${esc(msg)}</div>` : ''}
-      <button class="btn huge go" data-act="round" data-focus>▶ Runde starten<small>ca. 10 Minuten · Gebiet: ${area.name}</small></button>
+      <button class="btn huge go" data-act="pick" data-focus>▶ Bauprojekt starten<small>ca. 10 Minuten · nach je 2 Aufgaben ein Bauschritt</small></button>
+      <div class="base-links">
+        <button class="btn" data-act="book">${I.icon('werkbank')} Tipp-Buch <span class="pill">${st.tips.length}/${BW.tips.length}</span></button>
+      </div>
+      ${projectsPanel(st)}
       <div class="panel inv" aria-label="Deine Rohstoffe">${inv}</div>
       <nav class="map" aria-label="Gebiete">${tiles}</nav>
       <div class="panel scene s-${area.id}">
@@ -83,8 +87,97 @@
     </section>`);
   }
 
+  // Kleines Vorschaubild eines Projekts
+  const thumb = P => BW.bv.plan(P.final, { side: P.side, legend: false, maxW: 150, title: false, label: P.name });
+
+  function projectsPanel(st) {
+    const done = BW.projects.filter(P => st.projDone[P.id]);
+    if (!done.length) return `<div class="panel small">🔨 Deine fertigen Bauprojekte erscheinen hier. Jede Runde baust du an einem Projekt weiter.</div>`;
+    return `<div class="panel"><h3>Meine Bauprojekte</h3><div class="proj-gallery">${done.map(P =>
+      `<figure class="proj-done">${thumb(P)}<figcaption>${esc(P.name)}${st.projDone[P.id] > 1 ? ` <b>${st.projDone[P.id]}×</b>` : ''}</figcaption></figure>`).join('')}</div></div>`;
+  }
+
+  // ---------- Bauprojekt wählen ----------
+  function showPick() {
+    stopTimer();
+    const st = ui.st;
+    const status = P => {
+      const s = st.projStep[P.id] || 0, d = st.projDone[P.id] || 0;
+      if (s > 0) return `<span class="pstat go">Weiterbauen: Schritt ${s + 1} von ${P.steps.length}</span>`;
+      if (d) return `<span class="pstat ok">✔ ${d}× gebaut</span>`;
+      return `<span class="pstat">${P.steps.length} Bauschritte</span>`;
+    };
+    const order = BW.projects.slice().sort((a, b) => ((st.projStep[b.id] || 0) > 0) - ((st.projStep[a.id] || 0) > 0));
+    render('pick', `<section class="screen">
+      <header class="bar"><button class="btn small ghost" data-act="base" aria-label="Zurück zur Basis">◀ Basis</button><h2>Was baust du heute?</h2></header>
+      <p class="panel small">Wähle ein Bauprojekt. Nach je 2 Aufgaben bekommst du den nächsten Bauschritt oder einen Profi-Tipp.</p>
+      <div class="proj-list">${order.map((P, i) => `<button class="proj-card${st.projStep[P.id] ? ' current' : ''}" data-act="proj" data-p="${P.id}"${i === 0 ? ' data-focus' : ''}>
+        ${thumb(P)}<span class="pname">${esc(P.name)}</span><span class="pgoal">${esc(P.goal)}</span>${status(P)}</button>`).join('')}</div>
+    </section>`);
+  }
+
+  // ---------- Bau-Karten ----------
+  function showStep(c) {
+    const P = c.project;
+    const dots = P.steps.map((_, i) => `<i class="${i < c.index ? 'on' : i === c.index ? 'now' : ''}"></i>`).join('');
+    const bonus = c.done ? Object.entries(c.bonus).map(([r, n]) => `<span class="inv-item">${W.icon(r)} <b>+${n}</b> ${W.res[r].name}</span>`).join('') : '';
+    render('card', `<section class="screen">${roundBar()}
+      <div class="panel card buildcard">
+        <div class="meta-row"><span class="tag build">🔨 ${esc(P.name)}</span><span class="steps" aria-label="Schritt ${c.index + 1} von ${c.total}">${dots}</span></div>
+        <h2>Schritt ${c.index + 1}: ${esc(c.step.t)}</h2>
+        <p class="lead">${esc(c.step.x)}</p>
+        <div class="vis-row">${c.step.v()}</div>
+        ${c.done ? `<div class="fb ok finished"><p class="big"><b>Projekt fertig: ${esc(P.name)}!</b></p>${BW.bv.plan(P.final, { side: P.side, title: 'So sieht es fertig aus', legend: false })}
+          <p>Bau-Bonus: ${bonus}</p><p class="small">Du findest es jetzt in deiner Basis unter „Meine Bauprojekte“.</p></div>` : ''}
+        <button class="btn big" data-act="next" data-focus>Weiter rechnen ▶</button>
+      </div></section>`);
+  }
+
+  function tipHTML(t) {
+    const cat = BW.tipCats.find(c => c.id === t.cat);
+    return `<div class="meta-row"><span class="tag tip">${I.icon(cat.icon)} ${esc(cat.name)}</span></div>
+      <h2>${esc(t.t)}</h2><p class="lead">${esc(t.x)}</p><div class="vis-row">${t.v()}</div>`;
+  }
+
+  function showTip(c) {
+    render('card', `<section class="screen">${roundBar()}
+      <div class="panel card tipcard">
+        <div class="fact-head">${I.icon('werkbank')}<h3>Profi-Tipp${c.isNew ? ' <span class="new">Neu im Tipp-Buch!</span>' : ''}</h3><span class="pill">${c.count}/${c.total}</span></div>
+        ${tipHTML(c.tip)}
+        <button class="btn big" data-act="next" data-focus>Weiter rechnen ▶</button>
+      </div></section>`);
+  }
+
+  // ---------- Tipp-Buch ----------
+  function showBook() {
+    stopTimer();
+    const st = ui.st, cat = ui.bookCat;
+    const tabs = BW.tipCats.map(c => {
+      const all = BW.tips.filter(t => t.cat === c.id), have = all.filter(t => st.tips.includes(t.id)).length;
+      return `<button class="tab${c.id === cat ? ' active' : ''}" data-act="bookcat" data-c="${c.id}" aria-pressed="${c.id === cat}">${I.icon(c.icon)}<span>${esc(c.name)}</span><small>${have}/${all.length}</small></button>`;
+    }).join('');
+    const list = BW.tips.filter(t => t.cat === cat).map(t => st.tips.includes(t.id)
+      ? `<button class="tipitem" data-act="tipview" data-t="${t.id}">${esc(t.t)} ▶</button>`
+      : '<div class="tipitem locked">🔒 noch nicht gefunden</div>').join('');
+    render('book', `<section class="screen">
+      <header class="bar"><button class="btn small ghost" data-act="base" data-focus>◀ Basis</button><h2>Tipp-Buch</h2></header>
+      <p class="panel small">Hier sammelst du alle Profi-Tipps aus deinen Runden: ${st.tips.length} von ${BW.tips.length}.</p>
+      <nav class="tabs" aria-label="Bereiche">${tabs}</nav>
+      <div class="panel tiplist">${list}</div>
+    </section>`);
+  }
+
+  function showTipView(id) {
+    const t = BW.tip(id);
+    if (!t || !ui.st.tips.includes(id)) return showBook();
+    render('tipview', `<section class="screen">
+      <header class="bar"><button class="btn small ghost" data-act="book" data-focus>◀ Tipp-Buch</button><h2>Profi-Tipp</h2></header>
+      <div class="panel card tipcard">${tipHTML(t)}</div>
+    </section>`);
+  }
+
   // ---------- Runde ----------
-  function startRound() { ui.round = E.newRound(); startTimer(); step(); }
+  function startRound(pid) { ui.st.proj = pid; S.save(ui.st); ui.round = E.newRound(pid); startTimer(); step(); }
 
   function step() {
     if (!ui.round) return;
@@ -92,7 +185,8 @@
     S.save(ui.st);
     if (nx.kind === 'end') return showEnd();
     if (nx.kind === 'intro') return showIntro(nx.topic);
-    if (nx.kind === 'fact') return showFact(nx.fact);
+    if (nx.kind === 'step') return showStep(nx);
+    if (nx.kind === 'tip') return showTip(nx);
     return showTask(nx);
   }
 
@@ -122,15 +216,6 @@
         <p class="lead">${esc(topic.intro)}</p>
         <div class="example"><b>Beispiel:</b> ${esc(topic.example)} ${topic.exampleSay ? say(topic.exampleSay) : ''}</div>
         <button class="btn big" data-act="next" data-focus>Los geht's! ▶</button>
-      </div></section>`);
-  }
-
-  function showFact(fact) {
-    render('fact', `<section class="screen">${roundBar()}
-      <div class="panel card fact">
-        <div class="fact-head">${W.icon('kristall')}<h2>Wusstest du?</h2></div>
-        <p class="lead">${esc(fact)}</p>
-        <button class="btn big" data-act="next" data-focus>Weiter ▶</button>
       </div></section>`);
   }
 
@@ -231,6 +316,14 @@
     fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
+  function projEnd(r, st) {
+    const P = r.project && BW.project(r.project);
+    if (!P) return '';
+    if (r.finished) return `<p class="up">🔨 Bauprojekt „${esc(P.name)}“ fertig gebaut!</p>`;
+    const s = st.projStep[P.id] || 0;
+    return `<p>🔨 ${esc(P.name)}: ${s} von ${P.steps.length} Schritten geschafft – nächste Runde geht es weiter.</p>`;
+  }
+
   function showEnd() {
     stopTimer();
     const r = ui.round, st = ui.st;
@@ -245,6 +338,8 @@
         <p class="lead">Du hast <b>${r.correct} von ${r.n}</b> Aufgaben richtig gelöst. ${cheer}</p>
         <div class="gains">${gainsHTML(r.gains)}</div>
         ${r.ups.length ? `<p>Neue Stufen: ${r.ups.map(u => `${esc(u.topic)} → Stufe ${u.level}`).join(', ')}</p>` : ''}
+        ${projEnd(r, st)}
+        ${r.newTips.length ? `<p>📖 ${r.newTips.length} neue ${r.newTips.length === 1 ? 'Tipp' : 'Tipps'} im Tipp-Buch.</p>` : ''}
         <button class="btn big" data-act="base" data-focus>${canBuild ? 'Zur Basis – jetzt bauen!' : 'Zur Basis'}</button>
       </div></section>`);
     ui.round = null;
@@ -279,7 +374,7 @@
       }).join('');
       return `<div class="panel">
         <h3>${NAMES[cls]}</h3>
-        <p>Runden: <b>${st.rounds}</b> · Aufgaben: <b>${st.taskCount}</b> · Gebiete: <b>${st.unlocked.length}/4</b> · Bauwerke: <b>${built}</b> · offene Wiederholungen: <b>${st.review.length}</b></p>
+        <p>Runden: <b>${st.rounds}</b> · Aufgaben: <b>${st.taskCount}</b> · Gebiete: <b>${st.unlocked.length}/4</b> · Bauwerke: <b>${built}</b> · Bauprojekte fertig: <b>${Object.values(st.projDone).reduce((a, b) => a + b, 0)}</b> · Tipps: <b>${st.tips.length}/${BW.tips.length}</b> · offene Wiederholungen: <b>${st.review.length}</b></p>
         <div class="tablewrap"><table class="ptab"><thead><tr><th>Thema</th><th class="hide-s">Fach</th><th>Stufe</th><th>Richtig</th><th>Falsch</th><th>Quote</th><th class="hide-s">Zuletzt</th></tr></thead><tbody>${rows}</tbody></table></div>
         <button class="btn small danger" data-act="reset" data-c="${cls}">Fortschritt ${NAMES[cls]} zurücksetzen</button>
       </div>`;
@@ -299,7 +394,11 @@
     base: () => showBase(),
     area: el => { ui.st.area = el.dataset.a; S.save(ui.st); showBase(); },
     build: el => { const r = W.build(ui.st, el.dataset.b); S.save(ui.st); showBase(r.msg); },
-    round: () => startRound(),
+    pick: () => showPick(),
+    proj: el => startRound(el.dataset.p),
+    book: () => showBook(),
+    bookcat: el => { ui.bookCat = el.dataset.c; showBook(); },
+    tipview: el => showTipView(el.dataset.t),
     next: () => step(),
     say: el => BW.speech.say(el.dataset.t),
     key: el => numKey(el.dataset.k),
